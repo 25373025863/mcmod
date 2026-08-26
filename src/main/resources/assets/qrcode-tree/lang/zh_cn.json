@@ -1,0 +1,15 @@
+{
+  "block.qrcode-tree.tree_generator": "二维码树生成器",
+  "block.qrcode-tree.qr_module": "二维码树冠",
+  "block.qrcode-tree.qr_background": "二维码树冠背景",
+  "block.qrcode-tree.qr_trunk": "二维码树干",
+  "item.qrcode-tree.tree_generator": "二维码树生成器",
+  "qrcode-tree.screen.title": "二维码树生成器",
+  "qrcode-tree.screen.url": "网址",
+  "qrcode-tree.screen.generate": "生成",
+  "qrcode-tree.screen.hint": "输入完整 URL",
+  "qrcode-tree.created": "二维码树已生成（%s 个方块）",
+  "qrcode-tree.invalid_url": "请输入有效的 URL",
+  "qrcode-tree.cleared": "二维码树已清除",
+  "qrcode-tree.no_tree": "附近没有找到二维码树"
+}

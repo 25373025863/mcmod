@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "qrcode-tree",
+  "version": "${version}",
+  "name": "QRCode Tree",
+  "description": "Turn URLs into scannable trees.",
+  "authors": ["QRCode Tree contributors"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.qrcode.tree.QrTreeMod"],
+    "client": ["dev.qrcode.tree.QrTreeClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

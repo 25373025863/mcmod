@@ -1,0 +1,15 @@
+{
+  "block.qrcode-tree.tree_generator": "QR Tree Generator",
+  "block.qrcode-tree.qr_module": "QR Tree Crown",
+  "block.qrcode-tree.qr_background": "QR Tree Background",
+  "block.qrcode-tree.qr_trunk": "QR Tree Trunk",
+  "item.qrcode-tree.tree_generator": "QR Tree Generator",
+  "qrcode-tree.screen.title": "QR Tree Generator",
+  "qrcode-tree.screen.url": "URL",
+  "qrcode-tree.screen.generate": "Generate",
+  "qrcode-tree.screen.hint": "Enter a complete URL",
+  "qrcode-tree.created": "QR tree generated (%s blocks)",
+  "qrcode-tree.invalid_url": "Please enter a valid URL",
+  "qrcode-tree.cleared": "QR tree cleared",
+  "qrcode-tree.no_tree": "No QR tree found nearby"
+}

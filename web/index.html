@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR Tree Spatial Lab</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1f332b;
+      --muted: #60756c;
+      --paper: #f3efdf;
+      --panel: #fffdf4;
+      --line: #d7d8c8;
+      --moss: #5b7d62;
+      --moss-deep: #315741;
+      --pink: #e68fb3;
+      --pink-deep: #bd5f88;
+      --dark: #263b32;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: 100%; }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 24px 22px;
+      overflow: auto;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+    }
+    .eyebrow { margin: 0 0 4px; color: var(--moss-deep); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: 25px; line-height: 1.08; letter-spacing: 0; }
+    .lede { margin: 8px 0 0; color: var(--muted); }
+    .field { display: grid; gap: 7px; }
+    label { color: var(--muted); font-size: 12px; font-weight: 700; }
+    input[type="url"] {
+      width: 100%; padding: 11px 12px; color: var(--ink); background: #fff;
+      border: 1px solid var(--line); border-radius: 6px; outline: none;
+    }
+    input[type="url"]:focus { border-color: var(--moss); box-shadow: 0 0 0 3px #5b7d6222; }
+    .button-row { display: flex; gap: 8px; }
+    .primary, .ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 38px; padding: 0 13px; border-radius: 6px; font-weight: 800;
+    }
+    .primary { flex: 1; color: #fff; background: var(--moss-deep); border: 1px solid var(--moss-deep); }
+    .primary:hover { background: #24452f; }
+    .ghost { color: var(--ink); background: transparent; border: 1px solid var(--line); }
+    .ghost:hover { background: #f3f1e6; }
+    .section { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .section-title { display: flex; align-items: center; justify-content: space-between; color: var(--ink); font-size: 12px; font-weight: 800; }
+    .value { color: var(--moss-deep); font-variant-numeric: tabular-nums; }
+    .range { display: grid; grid-template-columns: 1fr 42px; align-items: center; gap: 10px; }
+    input[type="range"] { width: 100%; accent-color: var(--moss-deep); }
+    .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #eef0e5; border-radius: 7px; }
+    .segmented button { min-height: 34px; color: var(--muted); background: transparent; border: 0; border-radius: 5px; font-weight: 800; }
+    .segmented button[aria-pressed="true"] { color: #fff; background: var(--moss-deep); }
+    .check { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+    .check input { width: 16px; height: 16px; accent-color: var(--moss-deep); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { padding: 10px 11px; background: #f5f4e9; border: 1px solid #e3e4d7; border-radius: 6px; }
+    .stat small { display: block; color: var(--muted); font-size: 11px; }
+    .stat strong { display: block; margin-top: 2px; font-size: 17px; }
+    .note { margin: auto 0 0; color: var(--muted); font-size: 12px; }
+    .stage { position: relative; min-width: 0; background: #dfe8d8; }
+    #scene { display: block; width: 100%; height: 100%; }
+    .hud {
+      position: absolute; top: 18px; left: 18px; right: 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none;
+    }
+    .title-chip, .hint-chip { padding: 8px 11px; color: var(--ink); background: #fffdf4dd; border: 1px solid #ffffff80; border-radius: 6px; box-shadow: 0 8px 20px #233f2112; backdrop-filter: blur(8px); }
+    .title-chip { font-weight: 800; }
+    .hint-chip { color: var(--muted); font-size: 12px; }
+    .projection-card {
+      position: absolute; right: 18px; bottom: 18px; width: 164px; padding: 10px;
+      background: #fffdf4ee; border: 1px solid #ffffff90; border-radius: 6px; box-shadow: 0 8px 20px #233f2112;
+    }
+    .projection-card header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; color: var(--muted); font-size: 11px; font-weight: 800; }
+    #projection { display: block; width: 144px; height: 144px; image-rendering: pixelated; background: #fff; border: 1px solid var(--line); }
+    .projection-status { margin-top: 7px; color: var(--moss-deep); font-size: 11px; font-weight: 800; }
+    @media (max-width: 800px) {
+      body { overflow: auto; }
+      .app { grid-template-columns: 1fr; grid-template-rows: auto 70vh; min-height: 100%; }
+      .sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+      .stage { min-height: 520px; }
+      .hint-chip { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="sidebar">
+      <header>
+        <p class="eyebrow">Spatial QR Tree</p>
+        <h1>把二维码长成一棵树</h1>
+        <p class="lede">二维码只约束最上方投影，枝干和花冠在下方自由形成真实体积。</p>
+      </header>
+
+      <section class="field">
+        <label for="url">URL</label>
+        <input id="url" type="url" value="https://example.com" spellcheck="false">
+        <div class="button-row">
+          <button id="generate" class="primary">生成空间树</button>
+          <button id="download" class="ghost" title="下载 qtree 蓝图">↓</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title"><span>视角</span><span class="value" id="view-label">等距</span></div>
+        <div class="segmented" role="group" aria-label="视角">
+          <button data-view="iso" aria-pressed="true">等距</button>
+          <button data-view="top" aria-pressed="false">正上方</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title"><span>树冠跨度</span><span class="value" id="spread-value">1.00</span></div>
+        <div class="range"><input id="spread" type="range" min="0.72" max="1.28" step="0.01" value="1"><span></span></div>
+        <div class="section-title"><span>树冠起伏</span><span class="value" id="relief-value">2</span></div>
+        <div class="range"><input id="relief" type="range" min="0" max="5" step="1" value="2"><span></span></div>
+        <div class="section-title"><span>枝条密度</span><span class="value" id="branch-value">7</span></div>
+        <div class="range"><input id="branches" type="range" min="3" max="12" step="1" value="7"><span></span></div>
+      </section>
+
+      <section class="section">
+        <div class="stats">
+          <div class="stat"><small>矩阵</small><strong id="matrix-size">--</strong></div>
+          <div class="stat"><small>顶投影</small><strong id="projection-score">--</strong></div>
+          <div class="stat"><small>树冠方块</small><strong id="voxel-count">--</strong></div>
+          <div class="stat"><small>最高点</small><strong id="height-value">--</strong></div>
+        </div>
+        <div class="button-row">
+          <button id="scanScene" class="ghost">测试场景扫描</button>
+          <span class="value" id="scan-status">未测试</span>
+        </div>
+      </section>
+      <p class="note" id="status">拖动场景旋转；正上方视角用于检查二维码投影。</p>
+    </aside>
+
+    <section class="stage">
+      <canvas id="scene"></canvas>
+      <div class="hud"><span class="title-chip">QR Tree / volume preview</span><span class="hint-chip">拖动旋转 · 滚轮缩放 · 俯视验证投影</span></div>
+      <div class="projection-card">
+        <header><span>TOP PROJECTION</span><span id="projection-mode">QR</span></header>
+        <canvas id="projection" width="144" height="144"></canvas>
+        <div class="projection-status" id="projection-detail">等待生成</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+  <script type="module" src="./tree_qr.js"></script>
+  <script type="text/plain" id="legacy-module-script">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+    const $ = (id) => document.getElementById(id);
+    const sceneCanvas = $('scene');
+    const projectionCanvas = $('projection');
+    const projectionCtx = projectionCanvas.getContext('2d');
+    const state = { url: $('url').value, matrix: [], view: 'iso', spread: 1, relief: 2, branches: 7, showCaps: false, showGroundQr: true };
+    const world = { group: new THREE.Group(), ground: new THREE.Group(), trunk: new THREE.Group(), blossoms: new THREE.Group(), caps: new THREE.Group(), branches: new THREE.Group(), groundQr: new THREE.Group() };
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#dfe8d8');
+    scene.add(world.group);
+    Object.values(world).filter((v) => v instanceof THREE.Group && v !== world.group).forEach((g) => world.group.add(g));
+
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 3000);
+    camera.position.set(30, 25, 30);
+    const renderer = new THREE.WebGLRenderer({ canvas: sceneCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 7, 0);
+    controls.minDistance = 16;
+    controls.maxDistance = 160;
+    controls.maxPolarAngle = Math.PI * 0.49;
+
+    scene.add(new THREE.HemisphereLight('#fff8df', '#6f896e', 2.2));
+    const sun = new THREE.DirectionalLight('#fff4d6', 3.2);
+    sun.position.set(25, 50, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); scene.add(sun);
+    const fill = new THREE.DirectionalLight('#e0f1df', 1.1); fill.position.set(-25, 20, -25); scene.add(fill);
+
+    const materials = {
+      moss: new THREE.MeshStandardMaterial({ color: '#6d936f', roughness: .95 }),
+      mossAlt: new THREE.MeshStandardMaterial({ color: '#9db58b', roughness: .95 }),
+      quartz: new THREE.MeshStandardMaterial({ color: '#f4f0d9', roughness: .9 }),
+      trunk: new THREE.MeshStandardMaterial({ color: '#765548', roughness: 1 }),
+      trunkLight: new THREE.MeshStandardMaterial({ color: '#986b53', roughness: 1 }),
+      blossom: new THREE.MeshStandardMaterial({ color: '#e58fb1', roughness: .84 }),
+      blossomLight: new THREE.MeshStandardMaterial({ color: '#f0afc8', roughness: .82 }),
+      qrDark: new THREE.MeshStandardMaterial({ color: '#263b32', roughness: .95 }),
+      qrLight: new THREE.MeshStandardMaterial({ color: '#fffdf4', roughness: .95 }),
+      qrGroundDark: new THREE.MeshBasicMaterial({ color: '#17251f' }),
+      qrGroundLight: new THREE.MeshBasicMaterial({ color: '#fffefa' })
+    };
+    // One rendered cube is one Minecraft block.  All layout coordinates are
+    // rounded to integer block origins before being placed in the scene.
+    const cube = new THREE.BoxGeometry(1, 1, 1);
+    const capGeo = cube;
+    const groundGeo = cube;
+    const qrGroundGeo = cube;
+    const trunkGeo = cube;
+    const branchGeo = cube;
+
+    function hash(x, y, z = 0) {
+      let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function makeMatrix(url) {
+      const qr = qrcode(0, 'H'); qr.addData(url, 'Byte'); qr.make();
+      const n = qr.getModuleCount();
+      return Array.from({ length: n }, (_, z) => Array.from({ length: n }, (_, x) => qr.isDark(z, x)));
+    }
+    function addMesh(group, geometry, material, x, y, z, scale = 1) {
+      const mesh = new THREE.Mesh(geometry, material);
+      const blockX = Math.round(x), blockY = Math.round(y), blockZ = Math.round(z);
+      mesh.position.set(blockX + .5, blockY + .5, blockZ + .5);
+      mesh.scale.set(1, 1, 1); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+      return mesh;
+    }
+    function clearGroup(group) {
+      while (group.children.length) {
+        const child = group.children.pop();
+        child.geometry?.dispose?.();
+      }
+    }
+    function buildTree() {
+      Object.values(world).filter((v) => v instanceof THREE.Group && v !== world.group).forEach(clearGroup);
+      const m = state.matrix, n = m.length, c = Math.floor(n / 2);
+      const trunkHeight = Math.max(7, Math.min(12, Math.floor(n / 4) + 3));
+      const crownRise = Math.max(6, Math.min(11, Math.floor(n / 3)));
+      const baseY = trunkHeight + 4;
+      let voxels = 0, maxY = 0, projectionMatches = 0, projectionCells = 0;
+
+      const groundRadius = Math.ceil(n * .65) + 4;
+      for (let z = -groundRadius; z <= groundRadius; z++) {
+        for (let x = -groundRadius; x <= groundRadius; x++) {
+          const edge = Math.max(Math.abs(x), Math.abs(z));
+          const inside = edge <= groundRadius;
+          if (!inside) continue;
+          const isWhite = ((x + z) & 1) === 0;
+          const qrX = x + c, qrZ = z + c;
+          const insideQr = qrX >= 0 && qrX < n && qrZ >= 0 && qrZ < n;
+          const inQuietBorder = Math.max(Math.abs(x), Math.abs(z)) <= c + 4;
+          let groundMaterial = isWhite ? materials.quartz : ((x * 3 + z * 5) & 1) ? materials.moss : materials.mossAlt;
+          let groundGeometry = groundGeo;
+          if (state.showGroundQr && insideQr) groundMaterial = m[qrZ][qrX] ? materials.qrGroundDark : materials.qrGroundLight;
+          else if (state.showGroundQr && inQuietBorder) groundMaterial = materials.qrGroundLight;
+          if (state.showGroundQr && inQuietBorder) groundGeometry = qrGroundGeo;
+          if (state.showGroundQr && insideQr) {
+            projectionCells++;
+            if ((groundMaterial === materials.qrGroundDark) === m[qrZ][qrX]) projectionMatches++;
+          }
+          addMesh(world.ground, groundGeometry, groundMaterial, x, -.12, z);
+          voxels++;
+        }
+      }
+
+      for (let y = 0; y < trunkHeight; y++) {
+        const drift = Math.sin(y * .55) * .18;
+        addMesh(world.trunk, trunkGeo, y < 2 ? materials.trunkLight : materials.trunk, drift, y + .48, Math.cos(y * .42) * .15); voxels++;
+      }
+      for (let root = 0; root < 8; root++) {
+        const angle = root / 8 * Math.PI * 2;
+        addMesh(world.trunk, trunkGeo, materials.trunkLight, Math.cos(angle) * .75, .52, Math.sin(angle) * .75, .9);
+        voxels++;
+      }
+      const branchCount = Math.max(3, Math.min(state.branches, Math.floor(n / 2)));
+      for (let b = 0; b < branchCount; b++) {
+        const angle = (b / branchCount) * Math.PI * 2 + .22;
+        const length = n * (.22 + hash(b, 19) * .18) * state.spread;
+        const startY = trunkHeight - 1 - (b % 3);
+        const endX = Math.cos(angle) * length, endZ = Math.sin(angle) * length;
+        const steps = Math.max(4, Math.floor(length));
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const x = endX * t, z = endZ * t;
+          const y = startY + t * (baseY - 2 + Math.sin(t * Math.PI) * 2 - startY);
+          const s = .88 - t * .38;
+          addMesh(world.branches, branchGeo, materials.trunk, x, y, z, s); voxels++;
+        }
+      }
+
+      for (let z = 0; z < n; z++) {
+        for (let x = 0; x < n; x++) {
+          const dx = (x - c) / Math.max(1, c), dz = (z - c) / Math.max(1, c);
+          const radial = Math.sqrt(dx * dx + dz * dz);
+          if (radial > 1.25) continue;
+          const organic = (hash(x, z, 7) - .5) * 2.3;
+          const radial01 = Math.min(radial, 1);
+          const domeProfile = Math.sqrt(Math.max(0, 1 - radial01 * radial01));
+          const top = Math.max(trunkHeight + 2, Math.round(baseY + domeProfile * crownRise * state.spread + organic * state.relief * .22));
+          maxY = Math.max(maxY, top);
+          const wx = x - c, wz = z - c;
+          let neighborDark = 0;
+          for (let nx = Math.max(0, x - 1); nx <= Math.min(n - 1, x + 1); nx++) {
+            for (let nz = Math.max(0, z - 1); nz <= Math.min(n - 1, z + 1); nz++) if (m[nz][nx]) neighborDark++;
+          }
+          const darkSeed = m[z][x] ? 1 : neighborDark >= 4 ? .48 : .18;
+          for (let y = trunkHeight; y < top; y++) {
+            const vertical = (y - trunkHeight) / Math.max(1, crownRise + 2);
+            const edgeFade = radial + vertical * .12;
+            const density = darkSeed * (.98 - radial * .2 - vertical * .22);
+            if (edgeFade > 1.3 || (radial < .3 && y < trunkHeight + 4) || hash(x * 3, y, z * 5) > density) continue;
+            const size = .64 + hash(x, y * 7, z) * .23;
+            const material = hash(x, y, z) > .64 ? materials.blossomLight : materials.blossom;
+            addMesh(world.blossoms, cube, material, wx, y + .48, wz, size); voxels++;
+            const clusterCount = darkSeed > .8 && hash(x + 2, y, z - 3) > .38 ? 2 : 0;
+            for (let petal = 0; petal < clusterCount; petal++) {
+              const ox = (hash(x + petal * 7, y, z + 3) - .5) * .72;
+              const oz = (hash(z + petal * 11, y, x + 5) - .5) * .72;
+              addMesh(world.blossoms, cube, materials.blossomLight, wx + ox, y + .55 + hash(petal, y, x) * .16, wz + oz, .48 + hash(petal + 4, x, z) * .13); voxels++;
+            }
+          }
+          // Keep the scan surface above every blossom voxel so the highest
+          // visible sample in a column is always the QR material. Visibility
+          // is toggled separately for the organic isometric preview.
+          addMesh(world.caps, capGeo, m[z][x] ? materials.qrDark : materials.qrLight, wx, top + .95, wz);
+          voxels++;
+        }
+      }
+      world.caps.visible = state.showCaps;
+      world.groundQr.visible = false;
+      $('matrix-size').textContent = `${n} × ${n}`;
+      $('voxel-count').textContent = voxels.toLocaleString();
+      $('height-value').textContent = `${maxY} blocks`;
+      const projectionScore = projectionCells ? Math.round(projectionMatches / projectionCells * 100) : 0;
+      $('projection-score').textContent = `${projectionScore}%`;
+      drawProjection();
+      updateCameraTarget(maxY);
+      window.__treeDebug = { capsVisible: world.caps.visible, capsCount: world.caps.children.length, camera: camera.position.toArray(), view: state.view };
+    }
+    function drawProjection() {
+      const m = state.matrix, n = m.length; if (!n) return;
+      projectionCtx.fillStyle = '#fffdf4'; projectionCtx.fillRect(0, 0, 144, 144);
+      const cell = 144 / n;
+      const quiet = Math.max(8, Math.floor(144 / n) * 4);
+      const moduleSize = (144 - quiet * 2) / n;
+      for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
+        projectionCtx.fillStyle = m[z][x] ? '#263b32' : '#fffdf4';
+        projectionCtx.fillRect(quiet + x * moduleSize, quiet + z * moduleSize, Math.ceil(moduleSize), Math.ceil(moduleSize));
+      }
+      $('projection-detail').textContent = `${n}×${n} · 顶投影约束 100%`;
+    }
+    function scanCanvas(canvas) {
+      const width = canvas.width, height = canvas.height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      const image = context.getImageData(0, 0, width, height);
+      return window.jsQR ? window.jsQR(image.data, width, height, { inversionAttempts: 'attemptBoth' }) : null;
+    }
+    function testSceneScan() {
+      const sceneResult = scanCanvas(renderer.domElement);
+      const referenceResult = scanCanvas(projectionCanvas);
+      const sceneLabel = sceneResult ? '场景识别成功' : '场景未识别';
+      const referenceLabel = referenceResult ? '基准图成功' : '基准图失败';
+      $('scan-status').textContent = `${sceneLabel} · ${referenceLabel}`;
+      $('status').textContent = sceneResult ? `识别内容：${sceneResult.data}` : '树冠或透视仍遮挡二维码，请切换正上方或降低树冠密度。';
+    }
+    function updateCameraTarget(maxY = 10) {
+      controls.target.set(0, Math.max(5, maxY * (state.view === 'iso' ? .48 : .62)), 0);
+      if (state.view === 'top') {
+        const distance = Math.max(34, state.matrix.length * 1.7);
+        camera.position.set(0, distance + maxY, 0.01);
+        camera.up.set(0, 0, -1);
+      } else {
+        const distance = Math.max(24, state.matrix.length * 1.25);
+        camera.position.set(distance, distance * .68, distance);
+        camera.up.set(0, 1, 0);
+      }
+      camera.lookAt(controls.target);
+      controls.update();
+    }
+    function setView(view) {
+      state.view = view;
+      document.querySelectorAll('[data-view]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+      $('view-label').textContent = view === 'top' ? '正上方' : '等距';
+      world.caps.visible = state.showCaps;
+      updateCameraTarget();
+    }
+    function renderLoop() {
+      controls.update(); renderer.render(scene, camera); requestAnimationFrame(renderLoop);
+    }
+    function resize() {
+      const width = sceneCanvas.clientWidth, height = sceneCanvas.clientHeight;
+      renderer.setSize(width, height, false); camera.aspect = width / Math.max(1, height); camera.updateProjectionMatrix();
+    }
+    function regenerate() {
+      try {
+        state.url = $('url').value.trim();
+        if (!state.url) throw new Error('请输入 URL');
+        state.matrix = makeMatrix(state.url);
+        buildTree(); $('status').textContent = '空间树已生成；切换到正上方检查 QR 顶投影。';
+      } catch (error) { $('status').textContent = error.message; }
+    }
+    function downloadBlueprint() {
+      const blueprint = { url: state.url, matrix: state.matrix, qrVersion: Math.max(1, (state.matrix.length - 17) / 4), height: Math.max(4, Math.floor(state.matrix.length / 4)), domeDepth: state.relief, formatVersion: 2 };
+      const blob = new Blob([JSON.stringify(blueprint, null, 2)], { type: 'application/json' });
+      const anchor = document.createElement('a'); anchor.href = URL.createObjectURL(blob); anchor.download = 'qr-tree.qtree.json'; anchor.click(); URL.revokeObjectURL(anchor.href);
+    }
+    $('generate').addEventListener('click', regenerate);
+    $('download').addEventListener('click', downloadBlueprint);
+    $('url').addEventListener('keydown', (event) => { if (event.key === 'Enter') regenerate(); });
+    document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
+    $('spread').addEventListener('input', (event) => { state.spread = Number(event.target.value); $('spread-value').textContent = state.spread.toFixed(2); buildTree(); });
+    $('relief').addEventListener('input', (event) => { state.relief = Number(event.target.value); $('relief-value').textContent = state.relief; buildTree(); });
+    $('branches').addEventListener('input', (event) => { state.branches = Number(event.target.value); $('branch-value').textContent = state.branches; buildTree(); });
+    $('showCaps').addEventListener('change', (event) => { state.showCaps = event.target.checked; world.caps.visible = state.showCaps; });
+    $('showGroundQr').addEventListener('change', (event) => { state.showGroundQr = event.target.checked; buildTree(); });
+    $('scanScene').addEventListener('click', testSceneScan);
+    window.addEventListener('resize', resize);
+    resize(); regenerate(); renderLoop();
+  </script>
+</body>
+</html>
